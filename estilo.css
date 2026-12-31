@@ -799,3 +799,53 @@ details.g pre {
     background: #f4f8fa;
   }
 }
+
+/* Janelas baixas: o painel precisa caber inteiro, senão o idioma e os contatos ficam cortados. */
+.pe {
+  gap: 4px 18px;
+}
+@media (min-width: 980px) {
+  .lado {
+    min-height: 0;
+  }
+}
+@media (min-width: 980px) and (max-height: 860px) {
+  .lado {
+    padding: 24px 0;
+  }
+  .perfil {
+    padding: 24px 28px 18px;
+  }
+  .lado img {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 16px;
+  }
+  .perfil h1 {
+    font-size: 40px;
+  }
+  .cargo {
+    font-size: 19px;
+    margin-top: 8px;
+  }
+  .sobre {
+    font-size: 16px;
+    line-height: 1.45;
+    margin-top: 8px;
+  }
+  nav {
+    margin-top: 14px;
+  }
+  nav a {
+    padding: 5px 0;
+  }
+  .pe {
+    padding-top: 12px;
+  }
+}
+@media (min-width: 980px) and (max-height: 600px) {
+  .lado {
+    position: static;
+    height: auto;
+  }
+}

@@ -97,4 +97,24 @@ describe("Telas e acessibilidade", () => {
       });
     });
   });
+
+  // Regressão: em janelas baixas, o fim do painel ficava cortado, com o idioma e os contatos fora da tela.
+  [
+    [1000, 660],
+    [1280, 720],
+    [1366, 768],
+    [1920, 1080],
+  ].forEach(([largura, altura]) => {
+    it(`em ${largura}x${altura}, o painel do perfil cabe inteiro na janela`, () => {
+      cy.viewport(largura, altura);
+      abrir("pt-BR");
+      cy.get(".perfil").then((painel) => {
+        const fim = painel[0].getBoundingClientRect().bottom;
+        expect(fim).to.be.at.most(altura);
+        painel.find(".pe a, .pe button").each((_, el) => {
+          expect(el.getBoundingClientRect().bottom, el.textContent).to.be.at.most(fim);
+        });
+      });
+    });
+  });
 });
