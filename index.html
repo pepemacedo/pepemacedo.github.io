@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="pt-BR" data-l="pt">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pedro Macedo, QA Júnior</title>
+    <meta
+      name="description"
+      content="Portfólio de Pedro Macedo, QA Júnior: testes manuais, automação com Cypress e bugs documentados."
+    />
+    <link rel="canonical" href="https://pepemacedo.github.io/" />
+    <link rel="icon" href="icone.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="estilo.css" />
+    <meta name="theme-color" content="#0e1b28" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://pepemacedo.github.io/" />
+    <meta property="og:title" content="Pedro Macedo, QA Júnior" />
+    <meta
+      property="og:description"
+      content="A tela disse que deu certo. A API recusou. Testes manuais, automação com Cypress e bugs documentados."
+    />
+    <meta property="og:image" content="https://pepemacedo.github.io/compartilhamento.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <div class="ceu" aria-hidden="true">
+      <div>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+      </div>
+      <div>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+      </div>
+      <div>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+        <pre><b>confere-reserva.sql</b>
+<span class="k">SELECT</span> u.email, b.title,
+       <span class="k">COUNT</span>(*) <span class="k">AS</span> total
+<span class="k">FROM</span> reservations r
+<span class="k">JOIN</span> users u <span class="k">ON</span> u.id = r.user_id
+<span class="k">JOIN</span> books b <span class="k">ON</span> b.id = r.book_id
+<span class="k">GROUP BY</span> u.email, b.title
+<span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; <span class="m">1</span>;</pre>
+        <pre><b>testes.yml</b>
+<span class="k">on</span>: [push, pull_request]
+<span class="k">jobs</span>:
+  cypress:
+    runs-<span class="k">on</span>: ubuntu-latest
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@v5
+      - <span class="k">run</span>: npm ci
+      - <span class="k">run</span>: npm <span class="k">run</span> build
+      - <span class="k">run</span>: npm <span class="k">test</span></pre>
+        <pre><b>reserva.cy.js</b>
+<span class="k">cy</span>.intercept(<span class="s">&quot;POST&quot;</span>, <span class="s">&quot;**/api/reservations*&quot;</span>, {
+  statusCode: <span class="m">400</span>,
+}).as(<span class="s">&quot;reserva&quot;</span>);
+<span class="k">cy</span>.visit(<span class="s">&quot;basket.html&quot;</span>);
+<span class="k">cy</span>.get(<span class="s">&quot;#checkout-btn&quot;</span>).click();
+<span class="k">cy</span>.wait(<span class="s">&quot;@reserva&quot;</span>)
+  .its(<span class="s">&quot;response.statusCode&quot;</span>)
+  .should(<span class="s">&quot;eq&quot;</span>, <span class="m">400</span>);
+<span class="k">cy</span>.contains(<span class="s">&quot;Reservas Confirmadas&quot;</span>)
+  .should(<span class="s">&quot;not.exist&quot;</span>);</pre>
+        <pre><b>Postman: POST /api/reservations</b>
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;recusa reserva repetida&quot;</span>, () =&gt; {
+  <span class="k">pm</span>.response.to.have.status(<span class="m">400</span>);
+});
+<span class="k">pm</span>.<span class="k">test</span>(<span class="s">&quot;explica o motivo&quot;</span>, () =&gt; {
+  <span class="k">const</span> corpo = <span class="k">pm</span>.response.json();
+  <span class="k">pm</span>.<span class="k">expect</span>(corpo.message)
+    .to.be.a(<span class="s">&quot;string&quot;</span>);
+});</pre>
+        <pre><b>reserva.spec.ts</b>
+<span class="k">test</span>(<span class="s">&quot;não confirma o que falhou&quot;</span>,
+  <span class="k">async</span> ({ <span class="k">page</span> }) =&gt; {
+  <span class="k">await</span> <span class="k">page</span>.route(<span class="s">&quot;**/api/reservations&quot;</span>,
+    r =&gt; r.fulfill({ status: <span class="m">400</span> }));
+  <span class="k">await</span> <span class="k">page</span>.goto(<span class="s">&quot;/basket.html&quot;</span>);
+  <span class="k">await</span> <span class="k">page</span>.locator(<span class="s">&quot;#checkout-btn&quot;</span>)
+    .click();
+  <span class="k">await</span> <span class="k">expect</span>(<span class="k">page</span>.getByText(
+    <span class="s">&quot;Reservas Confirmadas&quot;</span>)).toBeHidden();
+});</pre>
+        <pre><b>reserva.feature</b>
+<span class="k">Funcionalidade</span>: Reserva de livros
+  <span class="k">Cenário</span>: Reserva repetida
+    <span class="k">Dado</span> que já reservei o livro
+    <span class="k">Quando</span> eu finalizar de novo
+    <span class="k">Então</span> devo ver uma mensagem de erro
+    E a reserva não deve ser criada</pre>
+      </div>
+    </div>
+    <div class="w">
+      <header class="lado">
+        <div class="perfil g">
+          <img src="foto.jpg" alt="" width="104" height="104" />
+          <h1>Pedro Macedo</h1>
+          <p class="cargo"><span lang="pt-BR">QA Júnior</span><span lang="en">Junior QA</span></p>
+          <p class="sobre">
+            <span lang="pt-BR"
+              >Testo o que a tela diz contra o que o sistema fez. Cypress, testes manuais e cenários em Gherkin.</span
+            ><span lang="en"
+              >I check what the screen says against what the system did. Cypress, manual testing and Gherkin
+              scenarios.</span
+            >
+          </p>
+          <nav aria-label="Menu">
+            <a href="#caso"><span lang="pt-BR">Caso em destaque</span><span lang="en">Featured case</span></a
+            ><a href="#projetos"><span lang="pt-BR">Projetos</span><span lang="en">Projects</span></a
+            ><a href="#bugs"><span lang="pt-BR">Bugs documentados</span><span lang="en">Documented bugs</span></a
+            ><a href="#trajetoria"><span lang="pt-BR">Trajetória</span><span lang="en">Background</span></a>
+          </nav>
+          <div class="pe">
+            <div class="id g" role="group" aria-label="Idioma / Language">
+              <button id="pt" aria-pressed="true" aria-label="PT, português">PT</button
+              ><button id="en" aria-pressed="false" aria-label="EN, English">EN</button>
+            </div>
+            <a href="https://www.linkedin.com/in/pedromacedo0">LinkedIn</a
+            ><a href="https://github.com/pepemacedo">GitHub</a>
+          </div>
+        </div>
+      </header>
+      <main>
+        <section id="caso">
+          <h2>
+            <span lang="pt-BR">A tela disse que deu certo. A API recusou.</span
+            ><span lang="en">The screen said it worked. The API said no.</span>
+          </h2>
+          <div class="duelo">
+            <div class="tela g">
+              <h3><span lang="pt-BR">O que o usuário vê</span><span lang="en">What the user sees</span></h3>
+              <svg viewBox="0 0 62 62" aria-hidden="true">
+                <circle cx="31" cy="31" r="31" fill="#1f8f57" />
+                <path d="M17 32l10 10 19-21" fill="none" stroke="#fff" stroke-width="6" /></svg
+              ><strong>Reservas Confirmadas</strong
+              ><small
+                ><span lang="pt-BR">A pessoa vai embora achando que reservou.</span
+                ><span lang="en">They leave thinking the book is theirs.</span></small
+              >
+            </div>
+            <div class="api g">
+              <h3><span lang="pt-BR">O que a API respondeu</span><span lang="en">What the API answered</span></h3>
+              <b>400</b><small>POST /api/reservations</small
+              ><small><span lang="pt-BR">A reserva não existe.</span><span lang="en">There is no booking.</span></small>
+            </div>
+          </div>
+          <div class="g txt">
+            <p class="nota">
+              <span lang="pt-BR"
+                >Reconstituição do BUG-001, encontrado no Hub de Leitura, sistema de treino da EBAC.</span
+              ><span lang="en">Reconstruction of BUG-001, found in Hub de Leitura, an EBAC training system.</span>
+            </p>
+            <p class="caso">
+              <span lang="pt-BR"
+                >Um teste que só olhasse a tela passaria. Encontrei o problema repetindo a reserva com o mesmo usuário e
+                comparando a tela com a resposta do servidor.</span
+              ><span lang="en"
+                >A test that only looked at the screen would pass. I found it by repeating the booking with the same
+                user and comparing the screen with the server response.</span
+              >
+              <a href="#bug-001"
+                ><span lang="pt-BR">Ver passos e teste</span><span lang="en">See steps and test</span></a
+              >
+            </p>
+          </div>
+          <div class="nums g">
+            <div>
+              <b>14</b
+              ><span
+                ><span lang="pt-BR">cenários no projeto principal</span
+                ><span lang="en">scenarios in the main project</span></span
+              >
+            </div>
+            <div>
+              <b>3</b
+              ><span><span lang="pt-BR">bugs documentados nele</span><span lang="en">bugs documented in it</span></span>
+            </div>
+            <div>
+              <b>20</b
+              ><span
+                ><span lang="pt-BR">testes no CI de um site real</span
+                ><span lang="en">CI tests on a real website</span></span
+              >
+            </div>
+          </div>
+        </section>
+        <section id="projetos">
+          <h2><span lang="pt-BR">Projetos</span><span lang="en">Projects</span></h2>
+          <ul class="pj">
+            <li class="g">
+              <p class="n"><b>14</b> <span lang="pt-BR">cenários</span><span lang="en">scenarios</span></p>
+              <div>
+                <h3><a href="https://github.com/pepemacedo/exercicio-pratico-cypress">exercicio-pratico-cypress</a></h3>
+                <p>
+                  <span lang="pt-BR"
+                    >Cadastro, login e catálogo do Hub de Leitura, um sistema de treino da EBAC. Positivos, negativos e
+                    os 3 bugs desta página.</span
+                  ><span lang="en"
+                    >Sign-up, login and catalogue of Hub de Leitura, an EBAC training system. Positive and negative
+                    paths, plus the 3 bugs on this page.</span
+                  >
+                </p>
+                <p class="st">Cypress, JavaScript, Faker</p>
+              </div>
+            </li>
+            <li class="g">
+              <p class="n"><b>20</b> <span lang="pt-BR">testes no CI</span><span lang="en">tests in CI</span></p>
+              <div>
+                <h3><a href="https://github.com/pepemacedo/kova-site">kova-site</a></h3>
+                <p>
+                  <span lang="pt-BR"
+                    >Site real, no ar. Links de contato, celular e computador, e acessibilidade com axe, a cada mudança
+                    no código. Feito com apoio de IA (Claude Code).</span
+                  ><span lang="en"
+                    >A real, live website. Contact links, mobile and desktop layouts, and accessibility checks with axe
+                    on every code change. Built with AI assistance (Claude Code).</span
+                  >
+                </p>
+                <p class="st">Cypress, axe, GitHub Actions</p>
+              </div>
+            </li>
+            <li class="g">
+              <p class="n"><b>18</b> <span lang="pt-BR">testes</span><span lang="en">tests</span></p>
+              <div>
+                <h3><a href="https://github.com/pepemacedo/hub-de-leitura-teste-ui">hub-de-leitura-teste-ui</a></h3>
+                <p>
+                  <span lang="pt-BR"
+                    >Contato, login, cadastro e catálogo, com comandos próprios para não repetir código.</span
+                  ><span lang="en"
+                    >Contact form, login, sign-up and catalogue, with custom commands to avoid repetition.</span
+                  >
+                </p>
+                <p class="st">Cypress, JavaScript, Faker</p>
+              </div>
+            </li>
+            <li class="g">
+              <p class="n"><b>6</b> <span lang="pt-BR">registros</span><span lang="en">findings</span></p>
+              <div>
+                <h3><a href="https://github.com/pepemacedo/fork-community-qa">fork-community-qa</a></h3>
+                <p>
+                  <span lang="pt-BR"
+                    >Teste exploratório em um sistema em produção, com autorização do criador: bugs, melhorias e uma
+                    suspeita que descartei.</span
+                  ><span lang="en"
+                    >Exploratory testing on a live system, authorised by its creator: bugs, improvements and one
+                    suspicion I ruled out.</span
+                  >
+                </p>
+                <p class="st">
+                  <span lang="pt-BR">Teste manual, Cypress</span><span lang="en">Manual testing, Cypress</span>
+                </p>
+              </div>
+            </li>
+          </ul>
+        </section>
+        <section id="bugs">
+          <h2><span lang="pt-BR">Bugs documentados</span><span lang="en">Documented bugs</span></h2>
+          <details open class="g" id="bug-001">
+            <summary>
+              <code>BUG-001</code
+              ><span
+                ><span lang="pt-BR">A tela confirma uma reserva que a API recusou</span
+                ><span lang="en">The screen confirms a booking the API rejected</span></span
+              >
+            </summary>
+            <dl>
+              <dt><span lang="pt-BR">Passos</span><span lang="en">Steps</span></dt>
+              <dd>
+                <span lang="pt-BR"
+                  >Entrar, adicionar “Cem Anos de Solidão” à cesta e finalizar. Repetir com o mesmo usuário.</span
+                ><span lang="en"
+                  >Log in, add “Cem Anos de Solidão” to the basket and check out. Repeat with the same user.</span
+                >
+              </dd>
+              <dt><span lang="pt-BR">Esperado</span><span lang="en">Expected</span></dt>
+              <dd>
+                <span lang="pt-BR">Uma mensagem de erro, já que a reserva não foi feita.</span
+                ><span lang="en">An error message, since no booking was made.</span>
+              </dd>
+              <dt><span lang="pt-BR">Obtido</span><span lang="en">Actual</span></dt>
+              <dd>
+                <span lang="pt-BR">A API responde 400, mas a tela mostra “Reservas Confirmadas”.</span
+                ><span lang="en"
+                  >The API returns 400, yet the screen shows “Reservas Confirmadas” (bookings confirmed).</span
+                >
+              </dd>
+            </dl>
+            <p>
+              <span lang="pt-BR"
+                >O teste descreve o comportamento correto. Por isso ele falha enquanto o bug existir:</span
+              ><span lang="en"
+                >The test describes the correct behaviour, so it fails for as long as the bug exists:</span
+              >
+            </p>
+            <pre tabindex="0"><code>cy.intercept(&quot;POST&quot;, &quot;**/api/reservations*&quot;, {
+  statusCode: 400,
+}).as(&quot;reserva&quot;);
+
+// login, cesta e finalizar...
+
+cy.wait(&quot;@reserva&quot;)
+  .its(&quot;response.statusCode&quot;).should(&quot;eq&quot;, 400);
+cy.contains(&quot;Reservas Confirmadas&quot;).should(&quot;not.exist&quot;);</code></pre>
+            <p>
+              <a href="https://github.com/pepemacedo/exercicio-pratico-cypress/blob/main/cypress/e2e/bug-001.cy.js"
+                ><span lang="pt-BR">Ver o teste completo</span><span lang="en">See the full test</span></a
+              >
+            </p>
+          </details>
+          <details class="g" id="bug-002">
+            <summary>
+              <code>BUG-002</code
+              ><span
+                ><span lang="pt-BR">Mensagens de erro existem, mas não aparecem</span
+                ><span lang="en">Error messages exist but never show</span></span
+              >
+            </summary>
+            <dl>
+              <dt><span lang="pt-BR">Passos</span><span lang="en">Steps</span></dt>
+              <dd>
+                <span lang="pt-BR"
+                  >Tentar entrar sem senha, ou se cadastrar com senha curta ou sem aceitar os termos.</span
+                ><span lang="en"
+                  >Log in without a password, or sign up with a short password or without accepting the terms.</span
+                >
+              </dd>
+              <dt><span lang="pt-BR">Esperado</span><span lang="en">Expected</span></dt>
+              <dd>
+                <span lang="pt-BR">O texto do erro aparece junto do campo.</span
+                ><span lang="en">The error text appears next to the field.</span>
+              </dd>
+              <dt><span lang="pt-BR">Obtido</span><span lang="en">Actual</span></dt>
+              <dd>
+                <span lang="pt-BR"
+                  >O campo fica vermelho, mas o texto continua escondido. Causa provável: a posição da mensagem no
+                  HTML.</span
+                ><span lang="en"
+                  >The field turns red but the text stays hidden. Likely cause: where the message sits in the
+                  HTML.</span
+                >
+              </dd>
+            </dl>
+          </details>
+          <details class="g" id="bug-003">
+            <summary>
+              <code>BUG-003</code
+              ><span
+                ><span lang="pt-BR">E-mail repetido recebe uma mensagem genérica</span
+                ><span lang="en">A duplicate email gets a generic message</span></span
+              >
+            </summary>
+            <dl>
+              <dt><span lang="pt-BR">Passos</span><span lang="en">Steps</span></dt>
+              <dd>
+                <span lang="pt-BR">Criar uma conta com um e-mail que já existe.</span
+                ><span lang="en">Create an account with an email that is already registered.</span>
+              </dd>
+              <dt><span lang="pt-BR">Esperado</span><span lang="en">Expected</span></dt>
+              <dd>
+                <span lang="pt-BR">A tela explica que o e-mail já está em uso, como a API informa.</span
+                ><span lang="en">The screen says the email is already in use, as the API does.</span>
+              </dd>
+              <dt><span lang="pt-BR">Obtido</span><span lang="en">Actual</span></dt>
+              <dd>
+                <span lang="pt-BR">A tela mostra só “Erro ao criar conta. Tente novamente.”</span
+                ><span lang="en"
+                  >The screen only shows “Erro ao criar conta. Tente novamente.” (error creating account, try
+                  again).</span
+                >
+              </dd>
+            </dl>
+          </details>
+        </section>
+        <section id="trajetoria">
+          <h2><span lang="pt-BR">Trajetória</span><span lang="en">Background</span></h2>
+          <div class="tr">
+            <div class="g">
+              <h3><span lang="pt-BR">Hoje</span><span lang="en">Now</span></h3>
+              <p>
+                <span lang="pt-BR"
+                  >Atuo em implantação e suporte de ERP. É onde aplico práticas de QA no dia a dia: homologação,
+                  validação de configurações e análise de logs.</span
+                ><span lang="en"
+                  >I work in ERP implementation and support, where I apply QA practices every day: acceptance testing,
+                  configuration checks and log analysis.</span
+                >
+              </p>
+            </div>
+            <div class="g">
+              <h3><span lang="pt-BR">Idiomas</span><span lang="en">Languages</span></h3>
+              <p>
+                <span lang="pt-BR">Português nativo. Inglês B2+, usado em reuniões com clientes internacionais.</span
+                ><span lang="en">Native Portuguese. English B2+, used in meetings with international clients.</span>
+              </p>
+            </div>
+            <div class="g">
+              <h3><span lang="pt-BR">Formação em andamento</span><span lang="en">Currently studying</span></h3>
+              <ul>
+                <li>
+                  <span lang="pt-BR">Engenharia de Qualidade de Software, EBAC</span
+                  ><span lang="en">Software Quality Engineering, EBAC</span>
+                </li>
+                <li><span lang="pt-BR">Banco de Dados, FAM</span><span lang="en">Databases, FAM</span></li>
+                <li>
+                  <span lang="pt-BR">Preparação para a CTFL</span><span lang="en">Preparing for the CTFL exam</span>
+                </li>
+              </ul>
+            </div>
+            <div class="g">
+              <h3><span lang="pt-BR">Ferramentas</span><span lang="en">Tools</span></h3>
+              <ul>
+                <li>
+                  <span lang="pt-BR">Em prática: Cypress, Gherkin, JavaScript, GitHub</span
+                  ><span lang="en">In use: Cypress, Gherkin, JavaScript, GitHub</span>
+                </li>
+                <li>
+                  <span lang="pt-BR">Em estudo: Postman, SQL Server, MySQL</span
+                  ><span lang="en">Learning: Postman, SQL Server, MySQL</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+        <svg width="0" height="0" style="position: absolute" aria-hidden="true"><defs id="lentes"></defs></svg>
+        <footer class="fim g">
+          <h2><span lang="pt-BR">Tem uma vaga de QA?</span><span lang="en">Hiring for QA?</span></h2>
+          <p>
+            <span lang="pt-BR">Estou aberto a oportunidades no Brasil e no exterior.</span
+            ><span lang="en">I am open to opportunities in Brazil and abroad.</span>
+          </p>
+          <a href="https://www.linkedin.com/in/pedromacedo0"
+            ><span lang="pt-BR">Falar comigo no LinkedIn</span><span lang="en">Message me on LinkedIn</span></a
+          >
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="script.js"></script>
+  </body>
+</html>
